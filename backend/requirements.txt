@@ -16,3 +16,5 @@ SQLAlchemy
 psycopg2-binary
 python-dotenv
 pytest
+pwdlib[argon2]
+python-jose[cryptography]

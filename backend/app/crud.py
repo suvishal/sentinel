@@ -2,8 +2,8 @@ from sqlalchemy.orm import Session
 from app import schemas
 from app import models
 from typing import Optional
-from fastapi import Query
 from datetime import datetime
+from app.security import hash_password
 import uuid
 
 
@@ -104,3 +104,26 @@ def delete_log(
         db.commit()
 
         return True
+
+def create_user(db: Session, user: schemas.UserCreate):
+    # Check whether the email is already registered
+    existing_user = db.query(models.User).filter(
+        models.User.email == str(user.email)
+    ).first()
+
+    if existing_user:
+        return None
+
+    # Hash the password before storing it
+    hashed_password = hash_password(user.password)
+
+    db_user = models.User(
+        email=str(user.email),
+        hashed_password=hashed_password
+    )
+
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+
+    return db_user
