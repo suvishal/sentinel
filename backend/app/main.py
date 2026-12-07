@@ -10,6 +10,7 @@ from fastapi import status
 from typing import Optional
 from fastapi import Query
 from datetime import datetime
+from sqlalchemy.exc import IntegrityError
 
 
 
@@ -35,6 +36,33 @@ def version():
     return {
         "version": "0.1.0"
     }
+
+@app.post(
+    "/auth/register",
+    response_model=schemas.UserResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def register_user(
+    user: schemas.UserCreate,
+    db: Session = Depends(get_db)
+):
+    try:
+        new_user = crud.create_user(db=db, user=user)
+
+        if new_user is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email already registered"
+            )
+
+        return new_user
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already registered"
+        )
 
 @app.post(
     "/logs",
